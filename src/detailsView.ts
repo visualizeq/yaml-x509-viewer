@@ -321,10 +321,21 @@ function page(title: string, body: string, focusIndex: number): string {
   .copy-btn:focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
   .copy-btn svg { flex: none; }
   .copy-btn.copied { color: var(--st-ok); border-color: var(--st-ok); }
+  /* Export button: prominent action at the top of the panel. */
+  .export-btn {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    font-family: inherit; font-size: 0.9em; font-weight: 500;
+    color: var(--vscode-button-foreground, #fff);
+    background: var(--vscode-button-background, #0e639c);
+    border: none; border-radius: 4px; padding: 6px 14px; margin: 8px 0 16px 0;
+  }
+  .export-btn:hover { background: var(--vscode-button-hoverBackground, #1177bb); }
+  .export-btn:focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
 </style>
 </head>
 <body${focusIndex >= 0 ? ` data-focus="sec-${focusIndex}"` : ''}>
 <h1>${esc(title)}</h1>
+<button type="button" id="export-btn" class="export-btn">Export</button>
 ${body}
 <script>
   // Scroll the focused section into view on load (data-focus is embedded by the host).
@@ -375,6 +386,13 @@ ${body}
       }, 1500);
     });
   });
+  // Export button: post a message to the extension host to trigger the export.
+  const exportBtn = document.getElementById('export-btn');
+  if (exportBtn) {
+    exportBtn.addEventListener('click', () => {
+      vscode.postMessage({ type: 'export' });
+    });
+  }
 </script>
 </body>
 </html>`;

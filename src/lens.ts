@@ -4,6 +4,7 @@ import { decodeCertificates, decodePrivateKey } from './decoder';
 import { validateChain } from './chain';
 import { assessTrust } from './trust';
 import { renderPanel, type PanelItem } from './detailsView';
+import { extractDomains, buildDomainZip } from './export';
 
 /** Status used to color a CodeLens hint. */
 export type LensStatus = 'valid' | 'expiring' | 'expired' | 'notYetValid' | 'key' | 'error';
@@ -233,6 +234,8 @@ export function openDetailsPanel(blocks: PemBlock[], doc: vscode.TextDocument, a
   panel.webview.onDidReceiveMessage((message) => {
     if (message && message.type === 'copy' && typeof message.text === 'string') {
       vscode.env.clipboard.writeText(message.text);
+    } else if (message && message.type === 'export') {
+      handleExport(blocks, doc);
     }
   });
   panel.onDidDispose(() => {
@@ -267,4 +270,40 @@ function panelTitle(blocks: PemBlock[], doc: vscode.TextDocument): string {
 function fileName(doc: vscode.TextDocument): string {
   const parts = doc.uri.path.split('/');
   return parts[parts.length - 1] || 'file';
+}
+
+/** Handle the export button: extract domains, build ZIP, show save dialog. */
+async function handleExport(blocks: PemBlock[], doc: vscode.TextDocument): Promise<void> {
+  // For now, export the first domain (single scope as user requested).
+  // A more robust implementation would let the user pick which domain.
+  const domains = extractDomains(doc);
+  if (domains.length === 0) {
+    vscode.window.showWarningMessage('yaml-x509-viewer: no certificates or keys to export');
+    return;
+  }
+
+  // Use the first domain (the user asked for "single" scope).
+  const export_ = domains[0];
+  const zip = buildDomainZip(export_);
+  if (!zip) {
+    vscode.window.showWarningMessage('yaml-x509-viewer: nothing to export');
+    return;
+  }
+
+  // Show save dialog.
+  const defaultName = `${fileName(doc).replace(/\.[^.]+$/, '')}-export.zip`;
+  const uri = await vscode.window.showSaveDialog({
+    defaultUri: vscode.Uri.file(defaultName),
+    filters: { 'ZIP archive': ['zip'] },
+    title: 'Export certificates and keys',
+  });
+
+  if (!uri) return; // User cancelled.
+
+  try {
+    await vscode.workspace.fs.writeFile(uri, zip);
+    vscode.window.showInformationMessage(`yaml-x509-viewer: exported to ${uri.fsPath}`);
+  } catch (err) {
+    vscode.window.showErrorMessage(`yaml-x509-viewer: export failed — ${err}`);
+  }
 }
