@@ -116,6 +116,73 @@ export function buildFullchain(certs: CertInfo[]): string | undefined {
   return certs.map((c) => c.pem).join('\n');
 }
 
+/** Build a README.md with certificate info and CLI commands. */
+function buildReadme(export_: DomainExport): string {
+  const lines: string[] = ['# Exported Certificates', ''];
+
+  // Certificate information section.
+  lines.push('## Certificate Information', '');
+
+  const addCertInfo = (label: string, cert?: CertInfo) => {
+    if (!cert) return;
+    lines.push(`### ${label}`, '');
+    lines.push(`- **Common Name:** ${cert.commonName ?? cert.subject}`);
+    lines.push(`- **Issuer:** ${cert.issuer}`);
+    lines.push(`- **Valid From:** ${cert.notBefore}`);
+    lines.push(`- **Valid Until:** ${cert.notAfter} (${cert.daysUntilExpiry} days)`);
+    lines.push(`- **Status:** ${cert.certStatus}`);
+    lines.push(`- **Key:** ${cert.keyAlgorithm} ${cert.keyBits}-bit`);
+    if (cert.sanDns.length > 0) lines.push(`- **SAN (DNS):** ${cert.sanDns.join(', ')}`);
+    if (cert.sanIp.length > 0) lines.push(`- **SAN (IP):** ${cert.sanIp.join(', ')}`);
+    lines.push(`- **SHA-256:** ${cert.fingerprints.sha256}`);
+    lines.push('');
+  };
+
+  addCertInfo('Leaf Certificate (public.key)', export_.leafCert);
+  addCertInfo('Intermediate Certificate (intermediate.key)', export_.intermediateCert);
+  addCertInfo('Root Certificate (root.key)', export_.rootCert);
+
+  // CLI commands section.
+  lines.push('## CLI Commands', '');
+
+  if (export_.leafCert) {
+    lines.push('### Inspect the leaf certificate', '');
+    lines.push('```sh', 'openssl x509 -in public.key -text -noout', '```', '');
+  }
+
+  if (export_.intermediateCert) {
+    lines.push('### Inspect the intermediate certificate', '');
+    lines.push('```sh', 'openssl x509 -in intermediate.key -text -noout', '```', '');
+  }
+
+  if (export_.rootCert) {
+    lines.push('### Inspect the root certificate', '');
+    lines.push('```sh', 'openssl x509 -in root.key -text -noout', '```', '');
+  }
+
+  if (export_.leafCert && export_.privateKey) {
+    lines.push('### Verify the key pair matches', '');
+    lines.push('```sh', 'openssl x509 -in public.key -noout -modulus | openssl md5', 'openssl rsa -in private.key -noout -modulus | openssl md5', '```', '');
+    lines.push('Both commands should output the same MD5 hash.', '');
+  }
+
+  if (export_.leafCert && export_.intermediateCert && export_.rootCert) {
+    lines.push('### Verify the full chain', '');
+    lines.push('```sh', 'openssl verify -CAfile root.key -untrusted intermediate.key public.key', '```', '');
+  }
+
+  if (export_.leafCert && export_.privateKey) {
+    lines.push('### Test the PKCS#12 bundle', '');
+    lines.push('```sh', 'openssl pkcs12 -in fullchain.p12 -nokeys -passin pass:', 'openssl pkcs12 -in fullchain.p12 -nodes -passin pass:', '```', '');
+    lines.push('The first command extracts the certificate; the second extracts the private key. Both use an empty password.', '');
+  }
+
+  lines.push('### Check certificate expiry', '');
+  lines.push('```sh', 'openssl x509 -in public.key -noout -enddate', '```', '');
+
+  return lines.join('\n');
+}
+
 /**
  * Build the ZIP archive for a single domain export.
  * Returns the archive bytes, or undefined if nothing to export.
@@ -156,6 +223,8 @@ export function buildDomainZip(export_: DomainExport): Buffer | undefined {
       entries.push({ name: 'fullchain.p12', data: p12 });
     }
   }
+  // README.md with certificate info and CLI commands.
+  entries.push({ name: 'README.md', data: Buffer.from(buildReadme(export_), 'utf8') });
 
   if (entries.length === 0) return undefined;
   return buildZip(entries);

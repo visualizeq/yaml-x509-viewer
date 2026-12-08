@@ -62,9 +62,35 @@ test('export: buildP12 generates a PKCS#12 bundle', () => {
 test('export: buildDomainZip assembles all files', () => {
   const export_ = {
     domain: 'test.example.com',
-    leafCert: { pem: fx('synthetic-leaf.crt') } as any,
+    leafCert: {
+      pem: fx('synthetic-leaf.crt'),
+      commonName: 'api.example.com',
+      issuer: 'Test Intermediate CA',
+      notBefore: '2026-12-08T00:00:00.000Z',
+      notAfter: '2027-12-08T00:00:00.000Z',
+      daysUntilExpiry: 365,
+      certStatus: 'valid' as const,
+      keyAlgorithm: 'RSA',
+      keyBits: 2048,
+      sanDns: ['api.example.com'],
+      sanIp: [],
+      fingerprints: { sha256: 'abc123', sha1: 'def456' },
+    } as any,
     privateKey: { pem: fx('synthetic-leaf.key'), format: 'PKCS#8' } as any,
-    rootCert: { pem: fx('synthetic-root.crt') } as any,
+    rootCert: {
+      pem: fx('synthetic-root.crt'),
+      commonName: 'Test Root CA',
+      issuer: 'Test Root CA',
+      notBefore: '2026-12-08T00:00:00.000Z',
+      notAfter: '2027-12-08T00:00:00.000Z',
+      daysUntilExpiry: 365,
+      certStatus: 'valid' as const,
+      keyAlgorithm: 'RSA',
+      keyBits: 2048,
+      sanDns: [],
+      sanIp: [],
+      fingerprints: { sha256: 'xyz789', sha1: 'uvw012' },
+    } as any,
     allCerts: [],
   };
   const zip = buildDomainZip(export_);
@@ -122,12 +148,24 @@ other.example.com:
 });
 
 test('export: buildDomainZip includes all six files for a complete domain', () => {
+  const certFields = {
+    issuer: 'Test CA',
+    notBefore: '2026-12-08T00:00:00.000Z',
+    notAfter: '2027-12-08T00:00:00.000Z',
+    daysUntilExpiry: 365,
+    certStatus: 'valid' as const,
+    keyAlgorithm: 'RSA',
+    keyBits: 2048,
+    sanDns: [],
+    sanIp: [],
+    fingerprints: { sha256: 'abc', sha1: 'def' },
+  };
   const export_ = {
     domain: 'complete.example.com',
-    leafCert: { pem: fx('synthetic-leaf.crt') } as any,
+    leafCert: { pem: fx('synthetic-leaf.crt'), commonName: 'leaf', ...certFields } as any,
     privateKey: { pem: fx('synthetic-leaf.key'), format: 'PKCS#8' } as any,
-    intermediateCert: { pem: fx('synthetic-intermediate.crt') } as any,
-    rootCert: { pem: fx('synthetic-root.crt') } as any,
+    intermediateCert: { pem: fx('synthetic-intermediate.crt'), commonName: 'intermediate', ...certFields } as any,
+    rootCert: { pem: fx('synthetic-root.crt'), commonName: 'root', ...certFields } as any,
     allCerts: [],
   };
   const zip = buildDomainZip(export_);
@@ -142,4 +180,5 @@ test('export: buildDomainZip includes all six files for a complete domain', () =
   assert.ok(zipStr.includes('intermediate.key'), 'should contain intermediate.key');
   assert.ok(zipStr.includes('fullchain.key'), 'should contain fullchain.key');
   assert.ok(zipStr.includes('fullchain.p12'), 'should contain fullchain.p12');
+  assert.ok(zipStr.includes('README.md'), 'should contain README.md');
 });
