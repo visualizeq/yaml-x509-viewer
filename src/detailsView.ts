@@ -46,15 +46,15 @@ function copyButton(targetId: string): string {
   return `<button type="button" class="copy-btn" data-clipboard-target="${esc(targetId)}" aria-label="copy PEM to clipboard" title="Copy">${ICONS.copy}<span>copy</span></button>`;
 }
 
-/** PEM block: the copy button sits in the header row beside the expand toggle,
- *  outside the collapsible body, so it is reachable whether open or closed. */
+/** PEM block: the copy button sits inside the summary, right beside the
+ *  "PEM" label, so it keeps its position whether the block is open or closed.
+ *  Its click handler stops propagation so copying never toggles the block. */
 function pemSection(id: string, pem: string): string {
   return (
-    `<div class="pem-head">` +
-    `<details class="disclosure"><summary>${ICONS.caret}<span>PEM</span></summary>` +
-    `<div class="disclosure-body"><pre id="${esc(id)}">${esc(pem)}</pre></div></details>` +
+    `<details class="disclosure pem-disclosure"><summary>${ICONS.caret}<span>PEM</span>` +
     copyButton(id) +
-    `</div>`
+    `</summary>` +
+    `<div class="disclosure-body"><pre id="${esc(id)}">${esc(pem)}</pre></div></details>`
   );
 }
 
@@ -307,16 +307,10 @@ function page(title: string, body: string, focusIndex: number): string {
   .modulus-full { display: none; }
   .modulus-toggle[open] ~ .modulus-full, .modulus-line:has(.modulus-toggle[open]) .modulus-full { display: block; margin-top: 6px; }
   /* The short preview stays visible even while the full value is expanded. */
-  /* PEM header: expand toggle and copy button side by side, outside the body.
-     The button is pinned to the top of the row so it never moves when the
-     PEM body expands below it. */
-  .pem-head { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; }
-  .pem-head > .disclosure { margin: 0; }
-  /* Neutralize the summary's negative left margin and equalize control heights
-     so the toggle and copy button share one horizontal line. */
-  .pem-head > .disclosure > summary { margin-left: 0; padding-top: 4px; padding-bottom: 4px; min-height: 26px; box-sizing: border-box; }
-  /* Copy button: fixed height matching the summary row, pinned to top. */
-  .pem-head > .copy-btn { min-height: 26px; height: 26px; box-sizing: border-box; align-self: flex-start; }
+  /* PEM summary: the copy button lives inside the summary, right beside the
+     "PEM" label, so it keeps its position whether open or closed. */
+  .pem-disclosure > summary { gap: 8px; }
+  .pem-disclosure > summary .copy-btn { margin-left: 4px; }
   /* Copy-to-clipboard button. */
   .copy-btn {
     display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
@@ -353,7 +347,9 @@ ${body}
   // reliable vscode.env.clipboard; client-side clipboard is the fallback.
   const vscode = acquireVsCodeApi();
   document.querySelectorAll('.copy-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (event) => {
+      // The button sits inside a <summary>; keep the click from toggling it.
+      event.stopPropagation();
       const targetId = btn.getAttribute('data-clipboard-target');
       const pre = targetId ? document.getElementById(targetId) : null;
       const text = pre ? pre.textContent ?? '' : '';
