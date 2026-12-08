@@ -71,3 +71,75 @@ test('export: buildDomainZip assembles all files', () => {
   assert.ok(zip, 'should build a zip');
   assert.ok(zip!.length > 0, 'zip should not be empty');
 });
+
+test('export: groups by YAML domain key, not fileName', () => {
+  // Multi-domain YAML: two domains, each with leaf + private key + root.
+  // The bug was grouping by fileName (e.g. "public.key"), which made each
+  // entry its own "domain" and produced incomplete ZIPs. The fix groups by
+  // the YAML top-level key (the domain).
+  const leafPem = fx('synthetic-leaf.crt');
+  const keyPem = fx('synthetic-leaf.key');
+  const rootPem = fx('synthetic-root.crt');
+  const yaml = `api.example.com:
+  - file: public.key
+    type: leaf
+    content: |
+      ${leafPem.replace(/\n/g, '\n      ')}
+  - file: private.key
+    type: private_key
+    content: |
+      ${keyPem.replace(/\n/g, '\n      ')}
+  - file: root.key
+    type: ca
+    content: |
+      ${rootPem.replace(/\n/g, '\n      ')}
+other.example.com:
+  - file: public.key
+    type: leaf
+    content: |
+      ${leafPem.replace(/\n/g, '\n      ')}
+  - file: private.key
+    type: private_key
+    content: |
+      ${keyPem.replace(/\n/g, '\n      ')}
+`;
+  const doc = {
+    getText: () => yaml,
+    lineAt: (line: number) => ({ text: yaml.split('\n')[line] ?? '' }),
+  };
+  const domains = extractDomains(doc);
+  assert.equal(domains.length, 2, 'should find two domains');
+  assert.equal(domains[0].domain, 'api.example.com');
+  assert.equal(domains[1].domain, 'other.example.com');
+  // First domain has leaf + key + root.
+  assert.ok(domains[0].leafCert, 'first domain should have leaf cert');
+  assert.ok(domains[0].privateKey, 'first domain should have private key');
+  assert.ok(domains[0].rootCert, 'first domain should have root cert');
+  // Second domain has leaf + key (no root).
+  assert.ok(domains[1].leafCert, 'second domain should have leaf cert');
+  assert.ok(domains[1].privateKey, 'second domain should have private key');
+  assert.ok(!domains[1].rootCert, 'second domain should not have root cert');
+});
+
+test('export: buildDomainZip includes all six files for a complete domain', () => {
+  const export_ = {
+    domain: 'complete.example.com',
+    leafCert: { pem: fx('synthetic-leaf.crt') } as any,
+    privateKey: { pem: fx('synthetic-leaf.key'), format: 'PKCS#8' } as any,
+    intermediateCert: { pem: fx('synthetic-intermediate.crt') } as any,
+    rootCert: { pem: fx('synthetic-root.crt') } as any,
+    allCerts: [],
+  };
+  const zip = buildDomainZip(export_);
+  assert.ok(zip, 'should build a zip');
+  // Verify the ZIP contains all six expected files by checking the archive
+  // structure. The ZIP writer uses store method, so we can search for the
+  // filenames in the raw bytes.
+  const zipStr = zip.toString('binary');
+  assert.ok(zipStr.includes('public.key'), 'should contain public.key');
+  assert.ok(zipStr.includes('private.key'), 'should contain private.key');
+  assert.ok(zipStr.includes('root.key'), 'should contain root.key');
+  assert.ok(zipStr.includes('intermediate.key'), 'should contain intermediate.key');
+  assert.ok(zipStr.includes('fullchain.key'), 'should contain fullchain.key');
+  assert.ok(zipStr.includes('fullchain.p12'), 'should contain fullchain.p12');
+});
