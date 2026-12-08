@@ -37,19 +37,11 @@ export interface DomainExport {
 export function extractDomains(document: { getText(): string; lineAt(line: number): { text: string } }): DomainExport[] {
   const blocks = findPemBlocks(document);
   const domainMap = new Map<string, DomainExport>();
+
   for (const block of blocks) {
-    // The fileName field is the entry's `file:` value (e.g. "public.key").
-    // The entryType is the `type:` value (e.g. "leaf", "intermediate", "ca").
-    // We group by the domain, which is the YAML top-level key — but we don't
-    // have direct access to that from PemBlock. Instead, we use the fileName
-    // as a proxy: all blocks with the same fileName prefix belong to the same
-    // domain. This is a heuristic; a more robust approach would parse the YAML
-    // structure directly, but that's beyond the current scope.
-    //
-    // For now, we treat each unique fileName as a separate "domain" export.
-    // This works for the common case where each domain has its own set of
-    // files (public.key, private.key, etc.).
-    const domain = block.fileName ?? 'unknown';
+    // Find the YAML top-level key (domain) by scanning upward for a non-indented
+    // line ending with ":". This is the actual domain, not the fileName.
+    const domain = findDomainKey(document, block.startLine);
     if (!domainMap.has(domain)) {
       domainMap.set(domain, { domain, allCerts: [] });
     }
@@ -67,18 +59,34 @@ export function extractDomains(document: { getText(): string; lineAt(line: numbe
     } else {
       const certs = decodeCertificates(block.pem);
       export_.allCerts.push(...certs);
-      // Classify by entryType or position.
-      if (block.entryType === 'leaf' || (block.entryType === undefined && export_.allCerts.length === certs.length)) {
+      // Classify by entryType as the primary signal.
+      if (block.entryType === 'leaf') {
         export_.leafCert = certs[0];
       } else if (block.entryType === 'intermediate') {
         export_.intermediateCert = certs[0];
       } else if (block.entryType === 'ca' || block.entryType === 'root') {
         export_.rootCert = certs[0];
+      } else {
+        // No entryType: treat the first cert block in this domain as the leaf.
+        if (!export_.leafCert && !export_.intermediateCert && !export_.rootCert) {
+          export_.leafCert = certs[0];
+        }
       }
     }
   }
 
   return Array.from(domainMap.values());
+}
+
+/** Scan upward from a line to find the YAML top-level key (non-indented, ends with ":"). */
+function findDomainKey(document: { lineAt(line: number): { text: string } }, startLine: number): string {
+  for (let line = startLine - 1; line >= 0; line--) {
+    const text = document.lineAt(line).text;
+    // A top-level key is non-indented (no leading whitespace) and ends with ":".
+    const match = text.match(/^([^\s][^:]*):\s*$/);
+    if (match) return match[1].trim();
+  }
+  return 'unknown';
 }
 
 /**
