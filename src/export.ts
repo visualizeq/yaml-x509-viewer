@@ -132,9 +132,9 @@ function buildReadme(export_: DomainExport): string {
     lines.push(`- **Valid Until:** ${cert.notAfter} (${cert.daysUntilExpiry} days)`);
     lines.push(`- **Status:** ${cert.certStatus}`);
     lines.push(`- **Key:** ${cert.keyAlgorithm} ${cert.keyBits}-bit`);
-    if (cert.sanDns.length > 0) lines.push(`- **SAN (DNS):** ${cert.sanDns.join(', ')}`);
-    if (cert.sanIp.length > 0) lines.push(`- **SAN (IP):** ${cert.sanIp.join(', ')}`);
-    lines.push(`- **SHA-256:** ${cert.fingerprints.sha256}`);
+    if ((cert.sanDns ?? []).length > 0) lines.push(`- **SAN (DNS):** ${cert.sanDns!.join(', ')}`);
+    if ((cert.sanIp ?? []).length > 0) lines.push(`- **SAN (IP):** ${cert.sanIp!.join(', ')}`);
+    lines.push(`- **SHA-256:** ${cert.fingerprints?.sha256 ?? 'n/a'}`);
     lines.push('');
   };
 
