@@ -105,7 +105,7 @@ export function buildP12(leafCert: CertInfo, privateKey: KeyInfo, password = '')
  */
 export function buildFullchain(certs: CertInfo[]): string | undefined {
   if (certs.length === 0) return undefined;
-  return certs.map((c) => c.pem).join('');
+  return certs.map((c) => c.pem).join('\n');
 }
 
 /**
