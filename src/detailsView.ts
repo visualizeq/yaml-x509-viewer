@@ -281,7 +281,6 @@ function page(title: string, body: string, focusIndex: number): string {
     user-select: none;
   }
   .disclosure > summary::-webkit-details-marker { display: none; }
-  .disclosure > summary:hover { background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.12)); }
   .disclosure > summary:focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
   .disclosure > summary > svg { flex: none; transition: transform 0.15s ease; }
   .disclosure[open] > summary > svg { transform: rotate(180deg); }
