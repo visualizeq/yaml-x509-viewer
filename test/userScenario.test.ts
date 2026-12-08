@@ -61,10 +61,11 @@ test('user scenario: trust labels are correct for each cert', () => {
   const interTrust = assessTrust(intermediate.pem, intermediate.subject === intermediate.issuer);
   assert.equal(interTrust.trusted, true);
 
-  // Leaf is issued by the (trusted) intermediate.
+  // Leaf is issued by the synthetic intermediate, whose DN is not a Node
+  // trusted root, so it is not trusted via issuer.
   const leafTrust = assessTrust(leaf.pem, leaf.subject === leaf.issuer);
-  assert.equal(leafTrust.trusted, true);
-  assert.equal(leafTrust.reason, 'issued-by-trusted-root');
+  assert.equal(leafTrust.trusted, false);
+  assert.equal(leafTrust.reason, 'not-in-list');
 });
 
 test('user scenario: leaf chain resolves via the intermediate in the file', () => {
