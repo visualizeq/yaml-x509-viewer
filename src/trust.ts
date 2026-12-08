@@ -1,21 +1,22 @@
 import forge from 'node-forge';
-import { trustedRoots } from './trustList.ts';
+import type { CertInfo } from './decoder.ts';
+import { trustedRoots, type TrustedRoot } from './trustList.ts';
 
-export interface TrustedRoot {
-  subject: string;
-  sha256: string;
-}
+export type { TrustedRoot };
 
 /** Result of checking a certificate against the trusted root list. */
 export interface TrustStatus {
   trusted: boolean;
   /** Root subject when trusted. */
   root?: string;
-  /** Why it is not trusted (only when trusted=false). */
-  reason?: 'not-in-list' | 'self-signed-but-unknown' | 'issued-by-trusted-root';
+  /** Why the status is what it is. */
+  reason?: 'not-in-list' | 'self-signed-but-unknown' | 'issued-by-trusted-root' | 'issued-by-trusted-root-via-chain';
 }
 
-const TRUSTED = trustedRoots;
+/** Fingerprint → subject, for O(1) exact match. */
+const BY_FINGERPRINT = new Map(trustedRoots.map((r) => [r.sha256, r.subject]));
+/** Subject DNs present in the list, for the DN fallback and issuer check. */
+const BY_SUBJECT = new Set(trustedRoots.map((r) => r.subject));
 
 /**
  * SHA-256 fingerprint (lowercase hex) of a PEM certificate's original DER bytes.
@@ -61,11 +62,10 @@ export function isTrustedRoot(pem: string): TrustStatus {
     return { trusted: false, reason: 'not-in-list' };
   }
 
-  const byFingerprint = TRUSTED.find((r) => r.sha256 === fp);
-  if (byFingerprint) return { trusted: true, root: byFingerprint.subject };
+  const byFingerprint = BY_FINGERPRINT.get(fp);
+  if (byFingerprint !== undefined) return { trusted: true, root: byFingerprint };
 
-  const bySubject = TRUSTED.find((r) => r.subject === subject);
-  if (bySubject) return { trusted: true, root: bySubject.subject };
+  if (BY_SUBJECT.has(subject)) return { trusted: true, root: subject };
 
   return { trusted: false, reason: 'not-in-list' };
 }
@@ -74,10 +74,17 @@ export function isTrustedRoot(pem: string): TrustStatus {
  * Full trust assessment for a certificate in a chain.
  * - Trusted root (in list): "trusted root CA provider", no private-key check.
  * - Issued by a trusted root: trusted via its issuer (e.g. a DigiCert intermediate).
+ * - Issued by a cert in the pool that chains to a trusted root: trusted via chain.
  * - Self-signed but not in list: flagged as an unknown self-signed root.
  * - Otherwise: issued by an untrusted CA.
+ *
+ * @param pool - All decoded certs in the file; used to walk issuer chains.
  */
-export function assessTrust(pem: string, isSelfSigned: boolean): TrustStatus {
+export function assessTrust(pem: string, isSelfSigned: boolean, pool: CertInfo[] = []): TrustStatus {
+  return assessTrustInternal(pem, isSelfSigned, pool, new Set());
+}
+
+function assessTrustInternal(pem: string, isSelfSigned: boolean, pool: CertInfo[], seen: Set<string>): TrustStatus {
   const root = isTrustedRoot(pem);
   if (root.trusted) return root;
   if (isSelfSigned) return { trusted: false, reason: 'self-signed-but-unknown' };
@@ -86,8 +93,28 @@ export function assessTrust(pem: string, isSelfSigned: boolean): TrustStatus {
   try {
     const cert = forge.pki.certificateFromPem(pem);
     const issuer = formatName(cert.issuer);
-    const issuerTrusted = TRUSTED.find((r) => r.subject === issuer);
-    if (issuerTrusted) return { trusted: true, root: issuerTrusted.subject, reason: 'issued-by-trusted-root' };
+    if (BY_SUBJECT.has(issuer)) return { trusted: true, root: issuer, reason: 'issued-by-trusted-root' };
+
+    // Walk the pool: is the issuer a cert in the pool that chains to a trusted root?
+    // CertInfo.subject uses decoder.ts DN order (CN first); issuer uses trust.ts
+    // order (C first). Normalize by re-formatting each pool cert's subject with
+    // trust.ts's formatter before comparing.
+    if (pool.length > 0) {
+      const issuerCert = pool.find((c) => {
+        try {
+          return certSubject(c.pem) === issuer;
+        } catch {
+          return false;
+        }
+      });
+      if (issuerCert && !seen.has(issuerCert.pem)) {
+        seen.add(issuerCert.pem);
+        const chainTrust = assessTrustInternal(issuerCert.pem, issuerCert.subject === issuerCert.issuer, pool, seen);
+        if (chainTrust.trusted) {
+          return { trusted: true, root: chainTrust.root, reason: 'issued-by-trusted-root-via-chain' };
+        }
+      }
+    }
   } catch {
     /* unparseable: fall through */
   }
