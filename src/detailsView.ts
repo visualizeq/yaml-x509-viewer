@@ -84,6 +84,9 @@ function trustNoteHtml(trust: TrustStatus | undefined): string {
     if (trust.reason === 'issued-by-trusted-root') {
       return noteHtml('ok', `issued by trusted root CA provider (${esc(trust.root ?? '')}) — validated against the provider's public certificate`);
     }
+    if (trust.reason === 'issued-by-trusted-root-via-chain') {
+      return noteHtml('ok', `issued by a CA that chains to trusted root (${esc(trust.root ?? '')})`);
+    }
     return noteHtml('ok', 'trusted root CA provider — not self-signed; validated against the provider\'s public certificate');
   }
   if (trust.reason === 'self-signed-but-unknown') {
@@ -304,13 +307,16 @@ function page(title: string, body: string, focusIndex: number): string {
   .modulus-full { display: none; }
   .modulus-toggle[open] ~ .modulus-full, .modulus-line:has(.modulus-toggle[open]) .modulus-full { display: block; margin-top: 6px; }
   /* The short preview stays visible even while the full value is expanded. */
-  /* PEM header: expand toggle and copy button side by side, outside the body. */
-  .pem-head { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+  /* PEM header: expand toggle and copy button side by side, outside the body.
+     The button is pinned to the top of the row so it never moves when the
+     PEM body expands below it. */
+  .pem-head { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; }
   .pem-head > .disclosure { margin: 0; }
   /* Neutralize the summary's negative left margin and equalize control heights
-     so the toggle and copy button share one vertical centerline. */
+     so the toggle and copy button share one horizontal line. */
   .pem-head > .disclosure > summary { margin-left: 0; padding-top: 4px; padding-bottom: 4px; min-height: 26px; box-sizing: border-box; }
-  .pem-head > .copy-btn { min-height: 26px; box-sizing: border-box; }
+  /* Copy button: fixed height matching the summary row, pinned to top. */
+  .pem-head > .copy-btn { min-height: 26px; height: 26px; box-sizing: border-box; align-self: flex-start; }
   /* Copy-to-clipboard button. */
   .copy-btn {
     display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
