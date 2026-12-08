@@ -178,7 +178,7 @@ function buildItems(blocks: PemBlock[]): PanelItem[] {
       const link = chain.links[i];
       const role = link?.isRoot ? 'root' : i === 0 ? 'leaf' : 'intermediate';
       // Trusted roots are public from their provider: no private-key check.
-      const trust = assessTrust(cert.pem, cert.subject === cert.issuer);
+      const trust = assessTrust(cert.pem, cert.subject === cert.issuer, allCerts);
       const pairedKey =
         trust.trusted || cert.modulusHex === undefined
           ? undefined
