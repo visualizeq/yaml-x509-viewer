@@ -283,8 +283,8 @@ function page(title: string, body: string, focusIndex: number): string {
   .disclosure > summary::-webkit-details-marker { display: none; }
   .disclosure > summary:hover { background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.12)); }
   .disclosure > summary:focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
-  .disclosure > summary svg { flex: none; transition: transform 0.15s ease; }
-  .disclosure[open] > summary svg { transform: rotate(180deg); }
+  .disclosure > summary > svg { flex: none; transition: transform 0.15s ease; }
+  .disclosure[open] > summary > svg { transform: rotate(180deg); }
   .disclosure-body { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--vscode-panel-border, #444); border-radius: 4px; background: var(--vscode-textCodeBlock-background, rgba(128, 128, 128, 0.08)); }
   /* Modulus: preview by default; the expand icon reveals the full value in place. */
   .modulus-toggle { display: inline-block; }
