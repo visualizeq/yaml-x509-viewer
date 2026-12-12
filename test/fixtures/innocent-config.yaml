@@ -1,0 +1,13 @@
+# A valid, innocent config file — NOT a certificate bundle.
+# The extension must leave this completely untouched: no CodeLens, no
+# auto-open panel, no error dialog. Opening it should be a no-op.
+app:
+  name: demo-service
+  replicas: 3
+  port: 8080
+features:
+  - auth
+  - logging
+limits:
+  cpu: "500m"
+  memory: 512Mi

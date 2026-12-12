@@ -1,0 +1,24 @@
+# INVALID bundle — fails YAML parsing itself (the syntax-error gate path).
+# Each section below triggers a different parse error class.
+
+# 1. Unclosed flow sequence (BAD_INDENT)
+api.example.com: [leaf.key, server.key
+
+# 2. Tab used as indentation (TAB_AS_INDENT)
+staging.example.com:
+	- file: staging.key
+	  type: leaf
+
+# 3. Duplicate key inside an entry (DUPLICATE_KEY)
+dup.example.com:
+  - file: dup.key
+    type: leaf
+    content: x
+    content: y
+
+# 4. Unterminated quoted string (MISSING_CHAR)
+quote.example.com: "leaf.key
+
+# 5. Compact-mapping misuse (BLOCK_AS_IMPLICIT_KEY)
+compact.example.com: leaf.key
+  nested: value

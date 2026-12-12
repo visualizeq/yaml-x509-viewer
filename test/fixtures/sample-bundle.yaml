@@ -1,0 +1,112 @@
+# Manual-test bundle for yaml-x509-viewer (synthetic fixtures chain).
+# Valid file: CodeLens hints and auto-open should activate.
+api.example.com:
+  - file: root.key
+    type: ca
+    content: |
+      -----BEGIN CERTIFICATE-----
+      MIIDMjCCAhqgAwIBAgIBATANBgkqhkiG9w0BAQsFADBNMQswCQYDVQQGEwJVUzEX
+      MBUGA1UEChMORGlnaUNlcnQsIEluYy4xJTAjBgNVBAMTHERpZ2lDZXJ0IFRMUyBS
+      U0E0MDk2IFJvb3QgRzUwHhcNMjYxMjA4MDk1MTMwWhcNMjYxMjA4MDk1MTMwWjBN
+      MQswCQYDVQQGEwJVUzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xJTAjBgNVBAMT
+      HERpZ2lDZXJ0IFRMUyBSU0E0MDk2IFJvb3QgRzUwggEiMA0GCSqGSIb3DQEBAQUA
+      A4IBDwAwggEKAoIBAQC0cpp+CbDclKVstNios1duwM1KYj25msBr3nHO+WMZuvff
+      z+GLOheNbZwaptMYYZ9RwTdiPs8TsLTuqALkkS0nvVXTpdB0xdtB7m9NPGVgTb3h
+      WY3TwJ/vDHcfdy9eKmzxbTKwuer3zkppRsnwgf7kRfiX2WO04D2KZs5bRfXeI5W5
+      cPLlBpE0G4ombhuKPoOaYb0F2uI5jZ2ogNJWd1T2YGf6Q63R95Zes3UkUJqv2EPY
+      N8OWms5gvj/Ht3aeHWOl2384m4/STFP90cCpoHHY0ozg9c+gJfoKEn8hcLRuEu0p
+      0o+Xnp2GnAJq0QchJJuuG/9w/SsCT/N1Of6IZXHDAgMBAAGjHTAbMAwGA1UdEwQF
+      MAMBAf8wCwYDVR0PBAQDAgEGMA0GCSqGSIb3DQEBCwUAA4IBAQANalsnbnHpDKBc
+      4TJ4kUT/TwVJp78eb/1VESCuKxxRXSQoTuyByzTqmNv1b2C8VJ/RoZIl5VEereqy
+      eAgBagKCAzZoTd9WAZ6GbHHYrVetfx4bhdbjxz+RxpXVu9/lfwSyqRi3BKJiBdpI
+      O8041KivzInnkYTbQWmoAei5zCJH8CRtHjb55hofGd6/rbvkgRVxMDuNo6NPpMzv
+      hVYqWjEggwQS5eAObE+JKvbIZTMmFGhMJzN5yWISirj7swpdxuRzDExEy24R8r6X
+      kk5oZS/FMnglT/2U+7UnL1Ui/PciXY1oFLiKQJPyUsdz/4ml/Y20+lgcTY9UaxzU
+      3c+xi9pl
+      -----END CERTIFICATE-----
+
+  - file: intermediate.key
+    type: intermediate
+    content: |
+      -----BEGIN CERTIFICATE-----
+      MIIDPTCCAiWgAwIBAgIBAjANBgkqhkiG9w0BAQsFADBNMQswCQYDVQQGEwJVUzEX
+      MBUGA1UEChMORGlnaUNlcnQsIEluYy4xJTAjBgNVBAMTHERpZ2lDZXJ0IFRMUyBS
+      U0E0MDk2IFJvb3QgRzUwHhcNMjYxMjA4MDk1MTMwWhcNMjYxMjA4MDk1MTMwWjBY
+      MQswCQYDVQQGEwJVUzEXMBUGA1UEChMORGlnaUNlcnQsIEluYy4xMDAuBgNVBAMT
+      J0RpZ2lDZXJ0IEc1IFRMUyBSU0E0MDk2IFNIQTM4NCAyMDIxIENBMTCCASIwDQYJ
+      KoZIhvcNAQEBBQADggEPADCCAQoCggEBAK9XQBIkZA4cd/wQGWOA4rdzOIn3qY6s
+      Y2TPPaOQBzjW/hB1n+dNgAluwB6sV5AV0qco2Thu9yDaE8y/uOzwGYu8PXPQaRtC
+      3iYfdIOGY8uEaTgsEQxdPNy1GgOZVDV9ij9PEnmJ13eci1WAXy5ByNTRBIooSzvP
+      16vjJH8g8T04+OwlD6ueM8A4mnF4kmTI5nnqVSZqrxoElDO/ZM2RR2zqRFEP63VO
+      Ri4YaeI19zZAUnjvk3TpIgYVI/NMtYttv3oHJGLXE26pH+kV2G1CJLqHIP/vfmRZ
+      2coNzILB1wWZZ++pKYOXkMqXrYv9rcWDUmMFWIC3l/+MytX4KyCRTzcCAwEAAaMd
+      MBswDAYDVR0TBAUwAwEB/zALBgNVHQ8EBAMCAQYwDQYJKoZIhvcNAQELBQADggEB
+      AAnCEJ7+ZwNqEWJ0Sn+MVZngErTIi/pp94loP6UlUu4ojN66vGVxXiWRAtFs+0Lx
+      /1NpN/KTTf62gKeeZGqM6W+3M5Fm+DY7LpnCs6DcsVrSxL0Riq8JVzMxgjNAmyvn
+      s35WYJtzXnaPu4KVLSJcmlMyp7Wkr5f64wM0FtwTNefwrmejEbxzmuWrwLD5mqz0
+      dQUL7Fm1TlfhvEJPRhJx0opuVw4lLkuQqdTVazYLrGOFdBiUztjwUVgqY/b2AyMd
+      jNSvCJzON7CxvIq7Ua5I7Ft85JheUSSlcSY0E5OHxk4Q2MUtGvLBSxiyMtEwNGa1
+      QQeYArD06ZMLX4ejc3gERSE=
+      -----END CERTIFICATE-----
+
+  - file: public.key
+    type: leaf
+    content: |
+      -----BEGIN CERTIFICATE-----
+      MIIDjDCCAnSgAwIBAgIBAzANBgkqhkiG9w0BAQsFADBYMQswCQYDVQQGEwJVUzEX
+      MBUGA1UEChMORGlnaUNlcnQsIEluYy4xMDAuBgNVBAMTJ0RpZ2lDZXJ0IEc1IFRM
+      UyBSU0E0MDk2IFNIQTM4NCAyMDIxIENBMTAeFw0yNjEyMDgwOTUxMzBaFw0yNjEy
+      MDgwOTUxMzBaMGQxCzAJBgNVBAYTAlRIMRAwDgYDVQQIEwdCYW5na29rMRMwEQYD
+      VQQHEwpQYXRodW0gV2FuMRQwEgYDVQQKEwtFeGFtcGxlIE9yZzEYMBYGA1UEAxMP
+      YXBpLmV4YW1wbGUuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA
+      0tuSfZ4d2mEZNHo1lRb39+nfwST+ORtKSLEzwueOb+ZqdoHeDaI0OtUtkRS7z5LC
+      d8ix0tFvKjmTTivUhEMa+OfNIY+mLGmY75uclrSzxUcCp6yUI211briZAfjCV4Ad
+      XUv0wkwUqXU8we9TjNoKlWfWI/KiMGUzEAsiTLlj4Ewpy4aqn3nHlWFzHFJD6Wwl
+      ZV/sNHbwRVh6ugE5r2+ig2tg7x0heVW0TpkpstK+l61Y6tX9I/FGRdZ0Odw6jTlg
+      kYvAxUIvtdVmwy4c0hJtx3v0ZjLgvZbwIbKGaLhNyUp/AZwGUwh/j0aCSN8g+nVF
+      kHS8qvGlRBmIW88rtMnwrwIDAQABo1UwUzAJBgNVHRMEAjAAMAsGA1UdDwQEAwIF
+      oDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwGgYDVR0RBBMwEYIPYXBp
+      LmV4YW1wbGUuY29tMA0GCSqGSIb3DQEBCwUAA4IBAQAWH6W6zSEpC/bXzHUdIqDk
+      tU4wMssZ5R/W6MqoR9Cb9O5IQ4+bYPD2vpLRKQfxROI/UEn2lS08CuQUDR7Kv9RX
+      EDRgNlkMrxCZQr+TTJPsZqNkilvIBYX4KYCVd/EwbLXxVKDtrvu64c5YA6T4XgvH
+      vaU078xv6c+TYNzc5suN12wAA7EwwSU93+NdUKtBxgTqd0wxGJ3dGsmOJS7z/SXo
+      HoL/m95r+QoYrGdzgX4dUbJTtjRSxQtawgalRCfAoKilq07BmhbZZh7MpgWCFKW3
+      rPza+vKF5hJYCqQyTpr2XY9/H82d2qy5yV4y7v2fU8WzFl+hceV8pzVeTCZfFpWp
+      -----END CERTIFICATE-----
+
+  - file: private.key
+    type: private_key
+    content: |
+      -----BEGIN RSA PRIVATE KEY-----
+      MIIEpQIBAAKCAQEA0tuSfZ4d2mEZNHo1lRb39+nfwST+ORtKSLEzwueOb+ZqdoHe
+      DaI0OtUtkRS7z5LCd8ix0tFvKjmTTivUhEMa+OfNIY+mLGmY75uclrSzxUcCp6yU
+      I211briZAfjCV4AdXUv0wkwUqXU8we9TjNoKlWfWI/KiMGUzEAsiTLlj4Ewpy4aq
+      n3nHlWFzHFJD6WwlZV/sNHbwRVh6ugE5r2+ig2tg7x0heVW0TpkpstK+l61Y6tX9
+      I/FGRdZ0Odw6jTlgkYvAxUIvtdVmwy4c0hJtx3v0ZjLgvZbwIbKGaLhNyUp/AZwG
+      Uwh/j0aCSN8g+nVFkHS8qvGlRBmIW88rtMnwrwIDAQABAoIBAC+4Yb7sOfViZEHs
+      JpRHTnddBra/mIl0E6u/7ub9YM8SZqXLXmXXf9qQxG9BMgAYRsq1MQl1PKNhxGS8
+      pqwIQ+JxE4u05vbGL0aLATVaUBUlrQQlmqEp9JnKTVaU5ebHp92lgw82CLcRQV7i
+      uxX1gs+tYFliYDJztMq8ulaC3oe0S8MoJpUVyrHTnGvmyLW1+Vg0pfkZQebwpTrN
+      xRhypG8SGXazFf9tnAoll3IuPxMemXhAa9iIkDefZ9Osg2xXoQE/2gSxHSG0uqAx
+      icGGiwaGAsnfnBGLVz5atYOhjxYHbyPHhxifCRmyY5V8CCyakSoVjG7DpWiiWyHF
+      SaLp0YECgYEA8YREQ79t4PXOYVTdI7Vnv7Wwxyndt1GICKtLaARBMGkqBoKPFuiG
+      1u24K4zdML2/Ohn1C7WHX9GvW6f3ccaXhDEJ9EIIaU8LucONFexPE1LvazsfW/J4
+      8VUZQkx+KMuLCcDXz70pPQ7gvnw+5jTFvV6+mCFPodGU9sK7UnNxIRUCgYEA34Ci
+      D6gMdP1/fgrI/61GI7cs1Cpew04TEO2E8MR0XjCC7pHlXV7Cyr3qoYAqR2gxSTns
+      v0q2hYS6kyGyrUiDQL7wWCvEYCx8ahU8VUYjPYJWzNRSGrprccpbEDiMq1mYtNoy
+      NpU2xc2GH1kyonWNU6TBE54RO9kdfwYnQlSeU7MCgYEA7RZJqTPvmonSqkuTtq0r
+      BtBGlIztwTrBTrlREfAzSmHCRpe9/eAQFkdQpzfmHyX15gR7QJ5YIWEHQvO1fjRU
+      owk821JDTZWyTg7AnkfXLIIa0+o7E5kIzugaHrJWmpeNiuqLMLxiEjVbvMLdQEGH
+      6Cls8oyozpKeKErrdroq0S0CgYEAnPot2S1AwpKhjxdoIRvEXaV0GPhBYo9dmNAa
+      RTjWOql77LAQFspNqjRFrXTlPQ4TP8ktXRXOqGyW1mweoNKDTWBOUr86yAm2wJN1
+      srb2XWdEK80cdaVlfaCQ4Q22z0q4lJ2EEw4uUDOP9kih5bUGtC7NZUfp9s0BiIv7
+      2vyvzz0CgYEAvS30U6PlSW5mLEruQXVln+Ua2+/ECqjdGON9cUjRR5C16fLSWkWe
+      ePgyEDSAaimKxqZOvYcdEcEFnnTUmJqQHGlbkc68aGlSgqoudwf3ZmHVsQ893UNw
+      9ulBeDGmjCcFjbZwUMaL+Dlv19KuLZVwgUrSIllfeEkBVZsUJsMjcEo=
+      -----END RSA PRIVATE KEY-----
+
+# Blank content is tolerated by the contract (staged key placeholder).
+staging.example.com:
+  - file: private.key
+    type: private_key
+    content: ""

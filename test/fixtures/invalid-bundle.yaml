@@ -1,0 +1,21 @@
+# Intentionally INVALID bundle — the extension's gate must stay silent here.
+# One entry per violation class; comments name the problem.
+missing-type.example.com:
+  - file: leaf.key # violates: 'type' key missing
+    content: ""
+
+wrong-type.example.com:
+  - file: server.key # violates: type not in ca/intermediate/private_key/leaf/fullchain
+    type: server
+    content: ""
+
+not-pem.example.com:
+  - file: leaf.key # violates: content has no PEM marker
+    type: leaf
+    content: hello world
+
+scalar-value.example.com: leaf.key # violates: domain value must be a list
+
+missing-content.example.com:
+  - file: root.key # violates: 'content' key missing
+    type: ca
