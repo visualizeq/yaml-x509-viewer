@@ -4,6 +4,7 @@ import { decodeCertificates, decodePrivateKey } from './decoder';
 import { validateChain } from './chain';
 import { assessTrust } from './trust';
 import { renderPanel, type PanelItem } from './detailsView';
+import { validateBundle, summarizeIssues } from './validator';
 import { extractDomains, buildDomainZip } from './export';
 
 /** Status used to color a CodeLens hint. */
@@ -54,11 +55,56 @@ function warnDays(): number {
   return vscode.workspace.getConfiguration('yaml-x509-viewer').get<number>('warnExpiryDays', 30);
 }
 
+/**
+ * When true, CodeLens hints and auto-open also apply to files that only look
+ * like PEM (non-bundle YAML and non-YAML files). Off by default: such files
+ * stay previewable via the commands, but never auto-open or show hints.
+ */
+function hintsOnPemLookAlike(): boolean {
+  return vscode.workspace
+    .getConfiguration('yaml-x509-viewer')
+    .get<boolean>('hintsOnPemLookAlike', false);
+}
+
+/** Hide the info panel when switching to a file this extension doesn't recognize. */
+function hideOnNonBundleFile(): boolean {
+  return vscode.workspace
+    .getConfiguration('yaml-x509-viewer')
+    .get<boolean>('hideOnNonBundleFile', true);
+}
+
+/** Auto-show the info panel when the active file passes validation. */
+function autoShowOnValid(): boolean {
+  return vscode.workspace
+    .getConfiguration('yaml-x509-viewer')
+    .get<boolean>('autoShowOnValid', true);
+}
+
+/** True when the document's extension is one of the cert file types. */
+function isCertFileExtension(doc: vscode.TextDocument): boolean {
+  return /\.(pem|crt|key)$/i.test(doc.uri.path);
+}
+
+/** Last validation result per document, invalidated by version (CodeLens fires per keystroke). */
+const validationCache = new WeakMap<vscode.TextDocument, { version: number; ok: boolean }>();
+
+/** True when the document matches the bundle contract (cached per version). */
+export function documentIsValidBundle(document: vscode.TextDocument): boolean {
+  const cached = validationCache.get(document);
+  if (cached && cached.version === document.version) return cached.ok;
+  const ok = validateBundle(document.getText()).ok;
+  validationCache.set(document, { version: document.version, ok });
+  return ok;
+}
+
 /** Register the CodeLens provider and the auto-open behavior for YAML documents. */
 export function registerCodeLens(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
-    vscode.languages.registerCodeLensProvider([{ language: 'yaml' }, { language: 'yaml' }], {
+    vscode.languages.registerCodeLensProvider([{ language: 'yaml' }], {
       provideCodeLenses(document: vscode.TextDocument): vscode.CodeLens[] {
+        // Silent gate for hints, but PEM-looking non-bundle files still get
+        // per-block status when the user opts in via the setting.
+        if (!documentIsValidBundle(document) && !hintsOnPemLookAlike()) return [];
         const lenses: vscode.CodeLens[] = [];
         for (const block of findPemBlocks(document)) {
           const info = describeBlock(block.pem);
@@ -79,18 +125,48 @@ export function registerCodeLens(context: vscode.ExtensionContext): void {
     })
   );
 
-  // Auto-open the details pane when a YAML file becomes the active editor.
+  // When a file becomes the active editor:
+  // - Valid bundle YAML: auto-show (per autoShowOnValid, on by default).
+  // - Non-YAML cert file (.pem/.crt/.key) with PEM blocks: auto-show
+  //   (workspaceContains already gates activation to cert-containing
+  //   workspaces, so these are likely cert files — low noise).
+  // - Non-bundle YAML with PEM blocks: opt-in via hintsOnPemLookAlike.
+  // - Everything else: hide per hideOnNonBundleFile (on by default).
+  const handleEditorChange = (doc: vscode.TextDocument): void => {
+    const hasBlocks = findPemBlocks(doc).length > 0;
+    const validBundle = doc.languageId === 'yaml' && documentIsValidBundle(doc);
+    if (validBundle) {
+      // A valid bundle is always recognized: never hidden, never disposed.
+      // Auto-shown per autoShowOnValid (on by default), but only when it
+      // actually contains PEM blocks — all-blank-content bundles stay quiet.
+      if (autoShowOnValid() && hasBlocks) showDetails();
+      return;
+    }
+    if (doc.languageId !== 'yaml' && hasBlocks && isCertFileExtension(doc)) {
+      // Non-YAML cert file (.pem/.crt/.key) with PEM blocks: auto-show
+      // (workspaceContains gates activation to cert-containing workspaces).
+      showDetails();
+      return;
+    }
+    if (hintsOnPemLookAlike() && hasBlocks && doc.languageId === 'yaml') {
+      // Opt-in surface for PEM-containing non-bundle YAML (e.g. pem-look.yaml):
+      // show the pane.
+      showDetails();
+      return;
+    }
+    // Non-bundle YAML: hide per hideOnNonBundleFile (on by default).
+    // WebviewPanel has no hide API; dispose is the standard way — the pane is
+    // fully re-rendered from the document whenever a recognized file opens
+    // again.
+    if (hideOnNonBundleFile()) sharedPanel?.dispose();
+  };
   context.subscriptions.push(
     vscode.window.onDidChangeActiveTextEditor((editor) => {
-      if (editor && editor.document.languageId === 'yaml') {
-        showDetails();
-      }
+      if (editor) handleEditorChange(editor.document);
     })
   );
   // Also cover the editor that is already active when the extension activates.
-  if (vscode.window.activeTextEditor?.document.languageId === 'yaml') {
-    showDetails();
-  }
+  if (vscode.window.activeTextEditor) handleEditorChange(vscode.window.activeTextEditor.document);
 }
 
 /**
@@ -106,12 +182,25 @@ export function showDetails(args?: { uri: string; line: number }): void {
     ? vscode.workspace.textDocuments.find((d) => d.uri.toString() === args.uri)
     : editor?.document;
   if (!doc) {
-    vscode.window.showErrorMessage('yaml-x509-viewer: no open YAML document found');
+    vscode.window.showErrorMessage('yaml-x509-viewer: no open document found');
     return;
   }
   const blocks = findPemBlocks(doc);
+  // Bundle validation only applies to YAML documents; arbitrary files with
+  // PEM blocks are previewed without it.
+  const result = doc.languageId === 'yaml' ? validateBundle(doc.getText()) : { ok: true, issues: [] };
+  if (!result.ok && blocks.length > 0) {
+    // YAML that fails the contract but still has PEM: preview, warn why.
+    vscode.window.showWarningMessage(
+      `yaml-x509-viewer: file does not match the bundle contract — ${summarizeIssues(result.issues)}`
+    );
+  }
   if (blocks.length === 0) {
-    vscode.window.showErrorMessage('yaml-x509-viewer: no certificate block found');
+    vscode.window.showErrorMessage(
+      result.ok
+        ? 'yaml-x509-viewer: no certificate block found'
+        : `yaml-x509-viewer: no certificate block found — ${summarizeIssues(result.issues)}`
+    );
     return;
   }
 

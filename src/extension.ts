@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { registerCodeLens, showDetails, describeBlock, openDetailsPanel } from './lens';
 import { findPemBlocks, type PemBlock } from './pemScanner';
+import { validateBundle, summarizeIssues } from './validator';
 
 export function activate(context: vscode.ExtensionContext): void {
   registerCodeLens(context);
@@ -20,9 +21,27 @@ function showCertificates(): void {
     vscode.window.showErrorMessage('yaml-x509-viewer: no active editor');
     return;
   }
+  // Bundle validation only applies to YAML documents; arbitrary files with
+  // PEM blocks are previewed without it.
+  const validation =
+    editor.document.languageId === 'yaml'
+      ? validateBundle(editor.document.getText())
+      : { ok: true, issues: [] };
   const blocks = findPemBlocks(editor.document);
+  if (!validation.ok && blocks.length > 0) {
+    // YAML that fails the contract but still has PEM: preview, warn why.
+    vscode.window.showWarningMessage(
+      `yaml-x509-viewer: file does not match the bundle contract — ${summarizeIssues(validation.issues)}`
+    );
+  }
   if (blocks.length === 0) {
-    vscode.window.showInformationMessage('yaml-x509-viewer: no PEM blocks found in this file');
+    if (validation.ok) {
+      vscode.window.showInformationMessage('yaml-x509-viewer: no PEM blocks found in this file');
+    } else {
+      vscode.window.showErrorMessage(
+        `yaml-x509-viewer: file is not a valid bundle — ${summarizeIssues(validation.issues)}`
+      );
+    }
     return;
   }
   const items = blocks.map((b) => {

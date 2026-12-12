@@ -50,6 +50,21 @@
           "type": "number",
           "default": 30,
           "description": "Warn (amber) when a certificate expires within this many days."
+        },
+        "yaml-x509-viewer.hintsOnPemLookAlike": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show CodeLens hints and auto-open the info panel on YAML files that contain PEM blocks but do not match the bundle contract. Off by default: such files stay reachable via the commands."
+        },
+        "yaml-x509-viewer.hideOnNonBundleFile": {
+          "type": "boolean",
+          "default": true,
+          "description": "Hide the info panel automatically when switching to a file this extension does not recognize (no PEM blocks, or a non-bundle YAML)."
+        },
+        "yaml-x509-viewer.autoShowOnValid": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically show the info panel when the active file passes validation (a valid certificate bundle)."
         }
       }
     }
