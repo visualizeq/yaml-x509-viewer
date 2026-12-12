@@ -27,10 +27,10 @@ api.example.com:
 - **Bundle gate** — validates the file against the domain → entries contract
   before acting: non-bundle files get no hints and no auto-open; commands
   report what is wrong and still run.
-- **PEM look-alikes** — files that contain PEM blocks outside the bundle
+- **PEM look-alikes** — YAML files that contain PEM blocks outside the bundle
   contract are still previewable via the commands; with
-  `yaml-x509-viewer.hintsOnPemLookAlike` enabled, CodeLens hints appear on
-  them too (auto-open stays gated to real bundles).
+  `yaml-x509-viewer.hintsOnPemLookAlike` enabled, CodeLens hints and
+  auto-open apply to them too.
 - **PEM content anywhere** — the extension activates on YAML files and on
   workspaces containing `.pem`, `.crt`, or `.key` files.
   YAML files are validated against the bundle contract before acting;
@@ -54,8 +54,8 @@ api.example.com:
 - `yaml-x509-viewer.warnExpiryDays` (default 30) — days-before-expiry that
   turns a hint amber.
 - `yaml-x509-viewer.hintsOnPemLookAlike` (default off) — show CodeLens hints
-  and auto-open the info panel on files that contain PEM blocks but do not
-  match the bundle contract. The details panel stays reachable via the
+  and auto-open the info panel on YAML files that contain PEM blocks but do
+  not match the bundle contract. The details panel stays reachable via the
   commands either way.
 - `yaml-x509-viewer.hideOnNonBundleFile` (default on) — hide the info panel
   automatically when switching to a file this extension does not recognize.
