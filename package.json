@@ -27,7 +27,8 @@
     "Other"
   ],
   "activationEvents": [
-    "onLanguage:yaml"
+    "onLanguage:yaml",
+    "workspaceContains:**/*.{pem,crt,key}"
   ],
   "main": "./dist/extension.js",
   "contributes": {
